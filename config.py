@@ -7,6 +7,8 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class KafkaAuthConfig:
+    """Параметры подключения к Kafka через SASL/PLAIN."""
+
     bootstrap_servers: str
     security_protocol: str
     sasl_mechanism: str
@@ -16,6 +18,8 @@ class KafkaAuthConfig:
 
 @dataclass(frozen=True)
 class FlowConfig:
+    """Конфигурация одного бизнес-потока (input topic -> output topic)."""
+
     name: str
     input_topic: str
     output_topic: str
@@ -27,6 +31,8 @@ class FlowConfig:
 
 @dataclass(frozen=True)
 class AppConfig:
+    """Корневая конфигурация приложения."""
+
     kafka: KafkaAuthConfig
     flow_1: FlowConfig
     flow_2: FlowConfig
@@ -35,8 +41,16 @@ class AppConfig:
 
 
 def load_config() -> AppConfig:
+    """
+    Загружает конфигурацию из переменных окружения.
+
+    Все значения имеют безопасные значения по умолчанию, чтобы
+    приложение можно было быстро запустить локально как заглушку.
+    """
+    # Каталог с шаблонами ответов (JSON/MessagePack).
     templates_dir = Path(os.getenv("TEMPLATES_DIR", "templates"))
 
+    # Общие параметры подключения к Kafka.
     kafka = KafkaAuthConfig(
         bootstrap_servers=os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"),
         security_protocol=os.getenv("KAFKA_SECURITY_PROTOCOL", "SASL_PLAINTEXT"),
@@ -45,6 +59,7 @@ def load_config() -> AppConfig:
         sasl_password=os.getenv("KAFKA_SASL_PASSWORD", "password"),
     )
 
+    # Поток №1: topic-1 -> topic-2, group-id group-1.
     flow_1 = FlowConfig(
         name="flow-1",
         input_topic=os.getenv("FLOW_1_INPUT_TOPIC", "topic-1"),
@@ -55,6 +70,7 @@ def load_config() -> AppConfig:
         send_method=os.getenv("FLOW_1_SEND_METHOD", "mpack_template"),
     )
 
+    # Поток №2: topic-3 -> topic-4, group-id group-2.
     flow_2 = FlowConfig(
         name="flow-2",
         input_topic=os.getenv("FLOW_2_INPUT_TOPIC", "topic-3"),
@@ -65,6 +81,7 @@ def load_config() -> AppConfig:
         send_method=os.getenv("FLOW_2_SEND_METHOD", "json_template"),
     )
 
+    # Rate limit между отправками в миллисекундах.
     rate_limit_ms = int(os.getenv("RATE_LIMIT_MS", "200"))
 
     return AppConfig(
