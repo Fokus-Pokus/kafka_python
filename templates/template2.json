@@ -1,0 +1,12 @@
+{
+  "event": "response_from_json_template",
+  "guid": "{{guid}}",
+  "meta": {
+    "source": "kafka-python-stub",
+    "tags": ["demo", "json-to-mpack"]
+  },
+  "payload": {
+    "status": "ok",
+    "message": "Processed GUID {{guid}}"
+  }
+}
